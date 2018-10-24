@@ -226,3 +226,71 @@ mutation {
 }
 ```
 
+# Pagination using Relay Connections
+
+Relay supports a cursor-based pagination using the concept of connections. Relay connections have meta information which can be used by clients to implement more sophisticated pagination.
+
+* Each item in the list is wrapped in an `Edge` type.
+
+* This Edge type expose two fields:
+    `node`: Contains information about the actual item.
+    `cursor`: Represents the position of that items inside the list
+
+* The connection itself expose a `pageInfo` field which again exposes the following four fields:
+
+    `hasNextPage`: A boolean value that indicates whether the end of the list was reached (only relevant when paginating forward through a list).
+    `hasPreviousPage`: A boolean value that indicates whether the beginning of the list was reached (only relevant when paginating backwards through a list).
+    `startCursor` & `endCursor`: Represent the cursors that are associated with the first and last edges in the list of edges that’s returned for the current query.
+
+* The connection also exposes a number of different arguments that can be used for slicing and pagination:
+
+    `first` and `last` each accept integer values can be used to slice the list and only ask for a subset of the actual list
+    `before` and `after` each accept strings representing the cursor. 
+
+# Pagination Examples
+
+```
+{
+  department(id:"RGVwYXJ0bWVudDox") {
+    id
+    name
+    employees (first:2 after: "YXJyYXljb25uZWN0aW9uOjI=") {
+      edges {
+        cursor
+        node {
+          id
+          name
+        }
+      }
+      pageInfo {
+        hasNextPage
+        startCursor
+        endCursor
+      }
+    }
+  }
+}
+```
+Or
+```
+{
+  department(id:"RGVwYXJ0bWVudDox") {
+    id
+    name
+    employees (last:2 before:"YXJyYXljb25uZWN0aW9uOjM=") {
+      edges {
+        cursor
+        node {
+          id
+          name
+        }
+      }
+      pageInfo {
+        hasPreviousPage
+        startCursor
+        endCursor
+      }
+    }
+  }
+}
+```
