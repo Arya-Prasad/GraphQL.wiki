@@ -48,7 +48,7 @@ class Employee(Base):
 ```
 ## Create GraphQL schema in schema.py
 
-*  map `Department` and `Employee` classes to graphene schema objects.
+*  ### map `Department` and `Employee` classes to graphene schema objects.
 
 ```python
 import graphene
@@ -80,7 +80,7 @@ class EmployeeConnections(relay.Connection):
         node = Employee
 ```
 
-* Declare different objects on which API can perform queries
+* ### Declare different objects on which API can perform queries
 
 ```python
 class Query(graphene.ObjectType):
@@ -97,6 +97,68 @@ class Query(graphene.ObjectType):
 
 schema = graphene.Schema(query=Query, mutation=Mutation)
 ```
+* ### Add GraphQL mutations
 
+Create file `utils.py` to include a method to convert Graphene inputs to a dictionary object. This also converts global ids into corresponding database ids.
+
+### _Utils.py_
+
+```python
+from graphql_relay.node.node import from_global_id
+
+def input_to_dictionary(input):
+    '''Method to convert graphene inputs to a dictionary'''
+
+    dict = {}
+        
+    for key in input:
+        #convert graphQL global id to database id
+        if key[-2:] == 'id':
+            input[key] = from_global_id(input[key])[1]
+        dict[key] = input[key]
+                
+return dict
+```
+
+In schema.py add `CreateEmployee` mutation and `mutation` class.
+
+### _schema.py_
+
+```python
+
+#Create generic class for employee attributes
+class EmployeeFields:
+    name = graphene.String(description="Name of Employee", required = True)
+    #hiredOn = graphene.types.datetime.DateTime(description="Hire date")
+    department_id = graphene.ID(description = "Global Id of the department of the employee", required = True)
+
+# Arguments to update a person
+class CreateEmployeeInput(graphene.InputObjectType, EmployeeFields):
+    pass
+
+
+class CreateEmployee(graphene.Mutation):
+    '''Mutation to create employee'''
+
+    employee = graphene.Field(lambda: Employee, description="Employee Created")
+
+    class Arguments:
+        input = CreateEmployeeInput(required=True)
+
+    def mutate(self, info, input):
+        data = utils.input_to_dictionary(input)
+        employee = EmployeeModel(**data)
+        db_session.add(employee)
+        db_session.commit()
+
+        return CreateEmployee(employee = employee)
+
+# create mutation class     
+class Mutation(graphene.ObjectType):
+   createEmployee = CreateEmployee.Field()
+
+schema = graphene.Schema(query=Query, mutation=Mutation)
+
+```
 
 
