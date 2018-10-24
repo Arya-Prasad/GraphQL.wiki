@@ -46,6 +46,8 @@ class Employee(Base):
                         cascade='delete,all'))
 
 ```
+# Schema
+
 ## Create GraphQL schema in schema.py
 
 *  ### map `Department` and `Employee` classes to graphene schema objects.
@@ -160,5 +162,67 @@ class Mutation(graphene.ObjectType):
 schema = graphene.Schema(query=Query, mutation=Mutation)
 
 ```
+# Queries Examples
 
+* ### To list all existing employees with their id, name, hire date and department
+
+```
+{
+  allEmployees {
+    edges {
+      node {
+        id
+        name
+        hiredOn
+        departmentId
+        department {
+          id
+          name
+        }
+      }
+    }
+  }
+}
+```
+* ### To list all departments and employees in each department
+
+```
+{
+  allDepartments {
+    edges {
+      node {
+        id
+        name
+        employees {
+          edges {
+            node {
+              id
+              name
+              hiredOn
+             }
+           }
+         }
+      }
+    }
+  }
+}
+```
+
+# Mutations Examples
+
+* ### To add an employee
+
+```
+mutation {
+  createEmployee (input: {
+    name: "Arya"
+    departmentId: "RGVwYXJ0bWVudDox"
+  }) {
+      employee {
+        name
+        departmentId
+      }
+    }
+}
+```
 
